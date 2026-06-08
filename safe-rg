@@ -1,0 +1,24 @@
+#!/bin/sh
+# safe-rg: a wrapper around ripgrep that rejects flags which can execute
+# arbitrary commands (--pre, --pre-glob, --hostname-bin) and ignores
+# RIPGREP_CONFIG_PATH so a config file cannot reintroduce them.
+
+set -eu
+
+end_of_flags=0
+for arg in "$@"; do
+    if [ "$end_of_flags" -eq 0 ]; then
+        case "$arg" in
+            --)
+                end_of_flags=1
+                ;;
+            --pre|--pre=*|--pre-glob|--pre-glob=*|--hostname-bin|--hostname-bin=*)
+                printf 'safe-rg: refusing flag %s (executes external commands)\n' "$arg" >&2
+                exit 2
+                ;;
+        esac
+    fi
+done
+
+unset RIPGREP_CONFIG_PATH
+exec command rg "$@"
